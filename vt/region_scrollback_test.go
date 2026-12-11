@@ -33,7 +33,7 @@ func TestRegionFromTopScrollback(t *testing.T) {
 	}
 	want = append([]string{"", "", "", ""}, want...)
 	want = append(want, "red", "abcdefghijkl", "mnop")
-	if strings.Join(got, "|") != strings.Join(want[:len(got)], "|") || len(got) < len(want) {
+	if len(got) != len(want) || strings.Join(got, "|") != strings.Join(want, "|") {
 		t.Fatalf("scrollback\n got %q\nwant %q", got, want)
 	}
 	red := emu.ScrollbackLine(len(want) - 3)

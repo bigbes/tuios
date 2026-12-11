@@ -427,8 +427,6 @@ func (s *screen) pushScrollback(y, width int) {
 	switch {
 	case row == nil:
 		s.scrollback.PushBlankLine(width)
-	case len(row) < width:
-		s.scrollback.PushLine(s.buf.withTail(y, extractLine(s.buf, y, width)))
 	case len(s.buf.rowTail(y)) > 0:
 		s.scrollback.PushLine(s.buf.withTail(y, row))
 	default:
