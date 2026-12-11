@@ -1,0 +1,65 @@
+name: Fork Release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  publish:
+    if: github.repository == 'bigbes/tuios'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Fetch upstream release tags
+        run: git fetch --no-tags https://github.com/Gaurav-Gosain/tuios.git 'refs/tags/v*:refs/tags/v*'
+      - name: Build and package
+        id: build
+        env:
+          CGO_ENABLED: '0'
+          GOFLAGS: -mod=readonly
+        run: |
+          tag=$(sh scripts/fork-release-version.sh "$GITHUB_SHA")
+          version=${tag#v}
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          out="$RUNNER_TEMP/tuios-release"
+          mkdir -p "$out/bin" "$out/assets"
+          ldflags="-s -w -X main.version=$version -X main.commit=$GITHUB_SHA -X main.date=$(date -u +%Y-%m-%dT%H:%M:%SZ) -X main.builtBy=fork-ci"
+          for target in darwin/amd64 darwin/arm64 linux/amd64 linux/arm64; do
+            os=${target%/*}
+            arch=${target#*/}
+            case "$os" in darwin) os_label=Darwin ;; linux) os_label=Linux ;; esac
+            case "$arch" in amd64) arch_label=x86_64 ;; arm64) arch_label=arm64 ;; esac
+            GOOS="$os" GOARCH="$arch" GOFLAGS="$(scripts/goflags.sh)" \
+              go build -trimpath -ldflags "$ldflags $(GOARCH="$arch" scripts/ldflags.sh)" -o "$out/bin/tuios" ./cmd/tuios
+            if [[ "$target" == linux/amd64 ]]; then
+              "$out/bin/tuios" --version | grep -Fx "tuios version $version [pure-Go backend]"
+            fi
+            tar czf "$out/assets/tuios_${version}_${os_label}_${arch_label}.tar.gz" -C "$out/bin" tuios -C "$GITHUB_WORKSPACE" LICENSE README.md FORK-CHANGELOG.md
+          done
+          cd "$out/assets"
+          sha256sum ./*.tar.gz > checksums.txt
+          sed -i 's|  \./|  |' checksums.txt
+          sha256sum -c checksums.txt
+      - name: Publish with assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.build.outputs.tag }}
+        run: |
+          printf 'Build of `%s`. See [the fork changelog](https://github.com/%s/blob/%s/FORK-CHANGELOG.md).\n' "$GITHUB_SHA" "$GITHUB_REPOSITORY" "$GITHUB_SHA" > "$RUNNER_TEMP/fork-notes.md"
+          gh release create "$TAG" "$RUNNER_TEMP"/tuios-release/assets/* \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$TAG" \
+            --notes-file "$RUNNER_TEMP/fork-notes.md"
