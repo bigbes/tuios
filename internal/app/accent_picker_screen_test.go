@@ -41,7 +41,7 @@ func shownHex(t *testing.T, f *apptest.Fixture) string {
 func railMark(t *testing.T, f *apptest.Fixture) string {
 	t.Helper()
 	for y, row := range f.Screen() {
-		if before, _, ok := strings.Cut(row, "▎  pane 1"); ok {
+		if before, _, ok := strings.Cut(row, "▎  l:apptest / pane 1"); ok {
 			return hexOf(f.Cell(len([]rune(before)), y).FG)
 		}
 	}

@@ -31,6 +31,7 @@ const (
 	// RenameNote edits a session's return note, which the daemon owns. The
 	// same one-line editor, and an empty note clears it.
 	RenameNote
+	RenameSpace
 )
 
 // Renaming reports whether a rename editor is open, whatever it targets.
@@ -223,6 +224,8 @@ func (m *OS) RenameDialogTitle() string {
 			return "rename workspace " + strconv.Itoa(m.workspaceDisplayNumber(slot))
 		}
 		return "rename workspace " + m.RenameTargetID
+	case RenameSpace:
+		return "space for " + printableTitle(m.renameMachine+":"+m.RenameTargetID) + " (empty clears)"
 	case RenameNote:
 		return "note for " + m.SessionLabel(m.RenameTargetID)
 	default:
@@ -240,6 +243,12 @@ func (m *OS) CommitRename() tea.Cmd {
 	machine, seed := m.renameMachine, m.renameSeed
 	defer m.EndRename()
 
+	if kind == RenameSpace {
+		if label == seed {
+			return nil
+		}
+		return labelVerbCmd(agentMailDial(m.machineDialer(machine)), "Change space", "set-session-space", map[string]any{"session": target, "space": label})
+	}
 	if kind == RenameSession && machine != "" {
 		if label == seed {
 			return nil

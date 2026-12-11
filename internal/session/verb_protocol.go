@@ -1207,6 +1207,7 @@ func buildVerbRegistry() map[string]verbEntry {
 			},
 			handler: (*Daemon).verbRailPane,
 		},
+		"get-chat-address": {scope: scopeRead, link: needList, params: []verbParam{sessionParam, windowParam}, returns: []verbParam{{Name: "address", Type: "string"}}, handler: (*Daemon).verbChatAddress},
 		"get-window": {
 			scope:  scopeRead,
 			link:   needList,

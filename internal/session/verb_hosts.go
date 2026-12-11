@@ -61,9 +61,26 @@ type remoteSessionRow struct {
 	Created      int64             `json:"created,omitempty"`
 	AgentState   string            `json:"agent_state,omitempty"`
 	Agents       []remoteAgentPane `json:"agents,omitempty"`
+	Terminals    []RailTerminal    `json:"terminals,omitempty"`
 	Dir          string            `json:"dir,omitempty"`
 	Branch       string            `json:"branch,omitempty"`
 	AgentTitle   string            `json:"agent_title,omitempty"`
+}
+
+type RailTerminal struct {
+	ID    string `json:"id"`
+	Title string `json:"title"`
+	State string `json:"state,omitempty"`
+}
+
+func railTerminals(windows []WindowSummary) []RailTerminal {
+	var out []RailTerminal
+	for _, w := range windows {
+		if !w.Scratch && !w.Rail && plausibleWindowID(w.ID) {
+			out = append(out, RailTerminal{w.ID, w.Title, w.AgentState})
+		}
+	}
+	return out
 }
 
 type remoteAgentPane struct {
@@ -352,6 +369,7 @@ func sessionRowsOut(in []remoteSessionListRow) []remoteSessionRow {
 		}
 		left -= len(agents)
 		r.remoteSessionRow.Agents = agents
+		r.Terminals = railTerminals(r.Windows)
 		r.remoteSessionRow.Dir = clipRemoteText(r.remoteSessionRow.Dir)
 		r.remoteSessionRow.Branch = clipRemoteText(r.remoteSessionRow.Branch)
 		r.remoteSessionRow.AgentTitle = clipRemoteText(SessionAgentTitle(r.Windows))
@@ -600,6 +618,8 @@ func localSessionRows(infos []SessionInfo) []remoteSessionRow {
 			Restored:     s.Restored,
 			Global:       s.Global,
 			Space:        s.Space,
+			Terminals:    railTerminals(s.Windows),
+			Agents:       agentPanes(s.Windows),
 			LastActive:   s.LastActive,
 			Created:      s.Created,
 			AgentState:   rollUpAgentState(s.Windows),

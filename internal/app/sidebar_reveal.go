@@ -20,7 +20,7 @@ func (m *OS) sidebarRevealFocus(sessions, sessionRows []sessiontree.Node, termin
 	attached := m.sidebarCurrentSessionID()
 	if focused != "" && (!r.Valid || focused != r.WindowID) && (!r.Valid || m.SidebarScroll[sidebarSectionTerminals] == r.ScrollT) {
 		for i, e := range terminals {
-			if e.WindowID == focused {
+			if !e.remote && e.SessionID == attached && e.WindowID == focused {
 				m.SidebarScroll[sidebarSectionTerminals] = sidebarRevealOffset(m.SidebarScroll[sidebarSectionTerminals], i, rowsT, len(terminals))
 				break
 			}

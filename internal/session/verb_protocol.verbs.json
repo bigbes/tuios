@@ -1680,6 +1680,15 @@
       "{\"id\":1,\"verb\":\"get-option\",\"params\":{\"session\":\"work\",\"key\":\"appearance.dockbar_position\"}}"
     ]
   },
+  "get-chat-address": {
+    "description": "Read the active agents-chat listener address for a pane on this machine.",
+    "params": [
+      {"name": "session", "description": "Session owning the pane."},
+      {"name": "window", "description": "Window id or name."}
+    ],
+    "returns": [{"name": "address", "description": "Listener handle, or an empty string if no address is available."}],
+    "examples": ["{\"id\":1,\"verb\":\"get-chat-address\",\"params\":{\"session\":\"work\",\"window\":\"0\"}}"]
+  },
   "get-window": {
     "description": "Describe one window, as the client protocol's GetWindow does: an attached client answers with its cursor and process fields, and with none attached the daemon answers with the window's list-windows entry. Either way the window carries foreground_state, which says what holds the pane's terminal: shell when the pane's own shell does and runs nothing in its group, which is a pane at its prompt; program when something else does; and unknown when the kernel did not say, which is not an idle pane. It is read from the kernel for the call, so it needs no attached client and no shell integration. foreground_process_group_id and foreground_processes come with it: the processes of that group, each with pid and name, and with argv, argv0, cmdline and cwd for a caller that may type into the pane. It is a read, which a pane holding read may call on its own session.",
     "params": [

@@ -166,6 +166,13 @@ func (m *OS) remoteAgentEntries() []sidebarAgentEntry {
 	return out
 }
 
+func (m *OS) openRailHostAgent(target, window string) {
+	host, name, ok := strings.Cut(target, ":")
+	if ok {
+		m.inboxJump(session.AttentionItem{Host: host, Session: name, Window: window})
+	}
+}
+
 func (m *OS) agentsKeep(e sidebarAgentEntry) bool {
 	a := &m.Inbox.agents
 	if sel := m.Inbox.selector; sel != nil {

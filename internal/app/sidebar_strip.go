@@ -228,7 +228,11 @@ func (m *OS) sidebarStripLines(sessions []sessiontree.Node, w, cw, height, topMa
 	shownSession, peeking := m.sidebarShownSession(sessions)
 	var terminals []sidebarTerminalEntry
 	if sidebarLayoutHas(sidebarSectionTerminals, &m.Settings) {
-		terminals = m.sidebarTerminals(sessions, shownSession)
+		if peeking {
+			terminals = m.sidebarTerminals(sessions, shownSession)
+		} else {
+			terminals = m.fleetTerminals(sessions)
+		}
 	}
 
 	var scratch [3]sidebarStripGroup
@@ -325,13 +329,14 @@ func (m *OS) sidebarStripLines(sessions []sessiontree.Node, w, cw, height, topMa
 				case sidebarStripTerminal:
 					e := terminals[idx]
 					note(sidebarStripTerminal, e.SessionID, e.WindowID, sidebarTooltipTerminalLabel(e), y)
-					record(sidebarRowWindow, e.SessionID, e.WindowID, y)
+					record(e.rowKind(), e.SessionID, e.WindowID, y)
 					bg := stripRowBg(lit, pal)
 					lines = append(lines, m.sidebarStripBand(m.sidebarStripTerminalCell(e, peeking, cw, pal, bg, lit), cw, edgeLeft, bg, nil, pal))
 				default:
 					e := agents[idx]
 					note(sidebarStripAgent, e.SessionID, e.WindowID, sidebarTooltipAgentLabel(e), y)
-					record(sidebarRowAgent, e.SessionID, e.WindowID, y)
+					kind, target := e.railAgentTarget()
+					record(kind, target, e.WindowID, y)
 					bg := stripRowBg(lit, pal)
 					lines = append(lines, m.sidebarStripBand(m.sidebarStripAgentCell(e, cw, pal, bg, lit), cw, edgeLeft, bg, nil, pal))
 				}

@@ -208,6 +208,7 @@ func (d *ActionDispatcher) registerHandlers() {
 		d.Register("switch_session_"+string(rune('0'+i)), makeSwitchSessionHandler(i))
 	}
 
+	d.Register(config.ActionCopyChatAddress, func(_ tea.KeyPressMsg, o *app.OS) (*app.OS, tea.Cmd) { return o, o.CopyMenuChatAddress() })
 	d.Register("copy_selection", handleCopySelection)
 	d.Register("paste_clipboard", handlePasteClipboard)
 	d.Register("paste_image", handlePasteImage)
@@ -217,6 +218,7 @@ func (d *ActionDispatcher) registerHandlers() {
 
 	d.Register("settings_sidebar", handleSettingsSidebar)
 	d.Register("rename_session", handleRenameSession)
+	d.Register("change_session_space", func(_ tea.KeyPressMsg, o *app.OS) (*app.OS, tea.Cmd) { o.BeginSessionSpaceEdit(); return o, nil })
 	d.Register("set_note", handleSetNote)
 	d.Register("rename_workspace", handleRenameWorkspace)
 	d.Register("kill_session", handleKillSession)

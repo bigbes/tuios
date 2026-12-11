@@ -341,6 +341,8 @@ func (m *OS) sidebarClick(x, y int, right bool) bool {
 	}
 
 	switch hit.Kind {
+	case sidebarRowHostAgent, sidebarRowHostTerminal:
+		m.openRailHostAgent(hit.SessionID, hit.WindowID)
 	case sidebarRowWindow, sidebarRowAgent, sidebarRowProjectPane:
 		m.sidebarFocusWindow(hit)
 	case sidebarRowProject:
@@ -535,6 +537,8 @@ func (m *OS) sidebarActivateRow(hit sidebarRowHit) {
 		m.sidebarSetCursorToHit(hit)
 	}
 	switch hit.Kind {
+	case sidebarRowHostAgent, sidebarRowHostTerminal:
+		m.openRailHostAgent(hit.SessionID, hit.WindowID)
 	case sidebarRowWindow, sidebarRowAgent, sidebarRowProjectPane:
 		m.sidebarFocusWindow(hit)
 	case sidebarRowProject:
@@ -878,13 +882,34 @@ func (m *OS) openSidebarContextMenu(hit sidebarRowHit, x, y int) {
 		cm.Target = CtxTargetRepo
 		cm.Repo = hit.SessionID
 		cm.Title, cm.Items = m.repoHeaderMenu(hit.SessionID)
-	case sidebarRowHostSession, sidebarRowHostNew, sidebarRowHostSignIn, sidebarRowGlobalNew:
+	case sidebarRowHostSession:
+		cm.spaceHost, cm.SessionID = hit.SessionID, hit.WindowID
+		if _, ok := m.sessionSpaceTarget(cm.spaceHost, cm.SessionID); !ok {
+			m.openRailSettingsMenu(x, y)
+			return
+		}
+		cm.Title, cm.Items = cm.spaceHost+":"+cm.SessionID, []ContextMenuItem{sessionSpaceMenuItem()}
+	case sidebarRowHostNew, sidebarRowHostSignIn, sidebarRowGlobalNew:
 		m.openRailSettingsMenu(x, y)
 		return
 	case sidebarRowFileCd, sidebarRowFileClose, sidebarRowFileUp, sidebarRowFileBack, sidebarRowFileEntry:
 		m.openFilesSectionMenu(x, y, m.fileMenuTargetFor(hit))
 		return
-	case sidebarRowWindow, sidebarRowAgent, sidebarRowProjectPane:
+	case sidebarRowHostAgent, sidebarRowAgent:
+		cm.chatTarget = hit
+		cm.Title, cm.WindowIndex = "Agent", -1
+		if hit.Kind == sidebarRowAgent && hit.SessionID == m.sidebarCurrentSessionID() {
+			if idx := m.windowIndexByID(hit.WindowID); idx >= 0 {
+				cm.WindowIndex = idx
+				cm.Target = CtxTargetPane
+				cm.Title, cm.Items = m.paneMenu(idx)
+			}
+		}
+		cm.Items = append([]ContextMenuItem{{Label: "Copy chat address", Hint: "c", Action: config.ActionCopyChatAddress}}, cm.Items...)
+	case sidebarRowHostTerminal:
+		m.openRailSettingsMenu(x, y)
+		return
+	case sidebarRowWindow, sidebarRowProjectPane:
 		idx, ok := m.sidebarPickWindow(hit, false)
 		if !ok {
 			m.CloseContextMenu()
@@ -900,6 +925,9 @@ func (m *OS) openSidebarContextMenu(hit sidebarRowHit, x, y int) {
 			cm.SessionID = hit.SessionID
 			cm.Repo = m.sidebarHeadRepo(hit.SessionID)
 			cm.Title, cm.Items = m.sessionMenu(hit.SessionID)
+			if _, ok := m.sessionSpaceTarget(m.attachedMachine(), hit.SessionID); ok {
+				cm.Items = append(cm.Items, sessionSpaceMenuItem())
+			}
 		} else {
 			cm.Title, cm.Items = m.desktopMenu()
 		}

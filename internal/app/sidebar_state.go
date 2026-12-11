@@ -18,6 +18,7 @@ var sidebarStateDir = func() string {
 const sidebarStateFileName = "sidebar.json"
 
 type sidebarStateFile struct {
+	TerminalVisits         map[string]int64    `json:"terminal_visits,omitempty"`
 	Order                  []string            `json:"order,omitempty"`
 	Width                  int                 `json:"width,omitempty"`
 	DragWidth              bool                `json:"drag_width,omitempty"`
@@ -62,6 +63,7 @@ func (m *OS) loadSidebarState() {
 	if jsonx.Unmarshal(data, &st) != nil {
 		return
 	}
+	m.terminalVisits = st.TerminalVisits
 	m.releaseNotesSeen = st.ReleaseNotes
 	if len(st.Order) > 0 {
 		m.SidebarOrder = st.Order
@@ -158,6 +160,14 @@ func (m *OS) saveSidebarState() {
 	if data, err := os.ReadFile(filepath.Join(dir, sidebarStateFileName)); err == nil {
 		var disk sidebarStateFile
 		if jsonx.Unmarshal(data, &disk) == nil {
+			for k, stamp := range disk.TerminalVisits {
+				if stamp > m.terminalVisits[k] {
+					if m.terminalVisits == nil {
+						m.terminalVisits = make(map[string]int64)
+					}
+					m.terminalVisits[k] = stamp
+				}
+			}
 			if m.releaseNotesSeen == "" {
 				m.releaseNotesSeen = disk.ReleaseNotes
 			}
@@ -180,6 +190,7 @@ func (m *OS) saveSidebarState() {
 	}
 	slots, colors := accentsToFile(m.SidebarAccents)
 	data, err := jsonx.Marshal(sidebarStateFile{
+		TerminalVisits:         m.terminalVisits,
 		Order:                  m.SidebarOrder,
 		Width:                  m.SidebarWidthPref,
 		DragWidth:              true,
