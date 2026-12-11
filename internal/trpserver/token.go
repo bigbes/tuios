@@ -146,9 +146,25 @@ func (s *Server) reapTokens(ctx context.Context) {
 	t := time.NewTicker(s.tokenEvery)
 	defer t.Stop()
 	for {
+		s.mu.Lock()
+		held := false
+		for _, cs := range s.sessions {
+			if cs.token != nil {
+				held = true
+				break
+			}
+		}
+		s.mu.Unlock()
+		if held {
+			t.Reset(s.tokenEvery)
+		} else {
+			t.Stop()
+		}
 		select {
 		case <-ctx.Done():
 			return
+		case <-s.tokenKick:
+			continue
 		case <-t.C:
 		}
 		now := time.Now()

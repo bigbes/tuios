@@ -63,6 +63,7 @@ type Server struct {
 
 	tokens     *trptoken.Store
 	tokenEvery time.Duration
+	tokenKick  chan struct{}
 
 	mu       sync.Mutex
 	sessions map[session.SessionID]*clientSession
@@ -122,6 +123,7 @@ func New(cfg Config) (*Server, error) {
 		s.tokens = trptoken.Open()
 	}
 	s.tokenEvery = time.Second
+	s.tokenKick = make(chan struct{}, 1)
 	s.scfg = &session.ServerConfig{Authorizer: auth, Tokens: tokenAuth{store: s.tokens, logf: cfg.Logf}, TokenKey: &tokenKey, EarlyVerbs: map[string]bool{}, Caps: session.CapStateSync, Node: id.Node()}
 	return s, nil
 }
@@ -230,6 +232,12 @@ func (s *Server) session(ss *session.ServerSession) (*clientSession, error) {
 	}
 	cs := newClientSession(s, ss.Principal, q)
 	s.sessions[ss.ID] = cs
+	if cs.token != nil {
+		select {
+		case s.tokenKick <- struct{}{}:
+		default:
+		}
+	}
 	return cs, nil
 }
 
