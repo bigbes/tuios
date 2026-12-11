@@ -14,6 +14,7 @@ import (
 
 	"github.com/Gaurav-Gosain/tuios/internal/jsonx"
 	"github.com/Gaurav-Gosain/tuios/internal/testknob"
+	"github.com/Gaurav-Gosain/tuios/internal/x11fwd"
 )
 
 // Status is what the hub currently knows about one host.
@@ -131,6 +132,10 @@ type link struct {
 	ctrl     *caller
 	mux      *mux
 	tearDown func()
+
+	x11      *x11fwd.Hub
+	x11State string
+	x11Stray sync.Once
 
 	resolved string
 	command  string
@@ -284,6 +289,7 @@ func (l *link) report() HostReport {
 		Drops:           l.drops,
 		DropReason:      l.dropReason,
 		Stalls:          l.stalls,
+		X11:             l.x11State,
 	}
 	if !l.loadAt.IsZero() {
 		r.Cores, r.Load1, r.MemPct, r.AgentsWorking = l.load.Cores, l.load.Load1, l.load.MemPct, l.load.Working
@@ -511,7 +517,7 @@ preamble:
 	}
 	l.mu.Unlock()
 
-	m := newMuxRW(br, tr, tr, nil, dialerFirstID)
+	m := newMuxRW(br, tr, tr, l.acceptFromHost, dialerFirstID)
 	m.stallLimit = l.opts.stallLimit
 	m.self = l.opts.Self
 	m.onStall = func(id uint32) {
@@ -561,6 +567,9 @@ preamble:
 	l.mux = m
 	l.tearDown = closeAll
 	l.mu.Unlock()
+	if h.ForwardX11 {
+		l.offerX11(ctx, m, note.x11)
+	}
 	l.set(StatusUp, "The host is answering.", "")
 	select {
 	case <-l.probe:
@@ -579,6 +588,10 @@ preamble:
 	l.mux = nil
 	l.tearDown = nil
 	l.ctrlFailures = 0
+	l.x11 = nil
+	if l.x11State != "" {
+		l.x11State = "Off while the link is down."
+	}
 	l.mu.Unlock()
 	closeAll()
 	<-muxDone

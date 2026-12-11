@@ -379,6 +379,8 @@ type connState struct {
 	linkPeerSet         bool
 	linkPinned          bool
 	linkAgentSock       string
+	linkX11Display      string
+	linkX11Auth         string
 	linkServed          bool
 	linkCloseToken      string
 	linkClosedOnPurpose bool
@@ -851,6 +853,7 @@ func (d *Daemon) setupFederation(hosts []federation.Host) {
 		Heartbeat:        d.hostHeartbeat,
 		HeartbeatTimeout: d.hostHeartbeatTimeout,
 		CallTimeout:      d.hostCallTimeout,
+		X11Display:       d.x11ForwardDisplay,
 	})
 }
 
