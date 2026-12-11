@@ -268,6 +268,9 @@ func (m *OS) noteGotoPlace() {
 	}
 	prev := g.here
 	g.here = here
+	if !hiddenFromLists(m.Windows[m.FocusedWindow]) {
+		m.recordTerminalVisit(m.attachedMachine(), here.session, here.window)
+	}
 	if prev.window == "" {
 		return
 	}

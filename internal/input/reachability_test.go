@@ -411,6 +411,7 @@ var actionsWithNoDefaultBinding = map[string]string{
 	"session_new_worktree":    "rail session row menu row",
 	"session_unlock_worktree": "rail session row menu row",
 	"rename_session":          "context menu row",
+	"change_session_space":    "session context menu and command palette",
 	"screenshot_window":       "context menu row",
 	"set_accent":              "context menu row",
 	"set_session_accent":      "context menu row",

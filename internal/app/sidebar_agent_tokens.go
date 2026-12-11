@@ -29,7 +29,7 @@ func (m *OS) sidebarAgentTokenValue(name string, e sidebarAgentEntry, variant in
 	switch name {
 	case "session":
 		if e.Foreign {
-			tk.Text = printableTitle(e.SessionLabel)
+			tk.Text = printableTitle(agentSessionWords(e))
 		}
 	case "harness":
 		h := sidebarHarnessLabel(e.Harness)

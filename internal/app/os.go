@@ -1360,6 +1360,8 @@ type OS struct {
 	SidebarAgentViewed map[string]int64
 	agentAlertRuns     agentseen.AlertLedger
 	sidebarStateSocket string
+	terminalVisits     map[string]int64
+	terminalVisitsGen  uint64
 	pendingAgentAlerts map[string]pendingAgentAlert
 	programAlerts      map[string]*programAlert
 	// Accent picker state: what is being accented (a pane or a session) and

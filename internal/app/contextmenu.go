@@ -93,9 +93,11 @@ type ContextMenuItem struct {
 // row it drew into the frame's hit record (placeContextMenu), and the mouse
 // asks the record (contextMenuRowAt, contextMenuContains).
 type ContextMenu struct {
-	Title  string
-	Target ContextMenuTarget
-	Items  []ContextMenuItem
+	chatTarget sidebarRowHit
+	spaceHost  string
+	Title      string
+	Target     ContextMenuTarget
+	Items      []ContextMenuItem
 	// List is the menu's cursor and window. Its Cursor is the highlighted row,
 	// or -1 when nothing is selectable; its Scroll is the first row shown when
 	// the menu has more rows than the screen has room for.

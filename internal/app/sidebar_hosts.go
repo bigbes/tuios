@@ -62,6 +62,7 @@ type FederationHost struct {
 type FederationSession struct {
 	Name        string
 	DisplayName string
+	Space       string
 	WindowCount int
 	// ScratchCount is how many of the WindowCount windows are scratch panes.
 	// 0 from a daemon that does not count them.
@@ -81,7 +82,8 @@ type FederationSession struct {
 	AgentState string
 	// Agents are the session's agent panes, which the agents view draws as
 	// rows of their own. Empty from a daemon that does not send them.
-	Agents []FederationAgent
+	Terminals []session.RailTerminal
+	Agents    []FederationAgent
 	// Dir, Branch and AgentTitle say where the session is, as the attached
 	// machine's own listing does: the focused pane's directory, the git
 	// branch there and the title of the first agent pane. The rail labels an
@@ -178,18 +180,20 @@ func refreshFederationCmd() tea.Cmd {
 				Status   string `json:"status"`
 				Reason   string `json:"reason"`
 				Sessions []struct {
-					Name         string            `json:"name"`
-					DisplayName  string            `json:"display_name"`
-					WindowCount  int               `json:"window_count"`
-					ScratchCount int               `json:"scratch_count"`
-					RailCount    int               `json:"rail_count"`
-					Attached     bool              `json:"attached"`
-					Global       bool              `json:"global"`
-					AgentState   string            `json:"agent_state"`
-					Agents       []FederationAgent `json:"agents"`
-					Dir          string            `json:"dir"`
-					Branch       string            `json:"branch"`
-					AgentTitle   string            `json:"agent_title"`
+					Name         string                 `json:"name"`
+					DisplayName  string                 `json:"display_name"`
+					Space        string                 `json:"space"`
+					WindowCount  int                    `json:"window_count"`
+					ScratchCount int                    `json:"scratch_count"`
+					RailCount    int                    `json:"rail_count"`
+					Attached     bool                   `json:"attached"`
+					Global       bool                   `json:"global"`
+					AgentState   string                 `json:"agent_state"`
+					Agents       []FederationAgent      `json:"agents"`
+					Terminals    []session.RailTerminal `json:"terminals"`
+					Dir          string                 `json:"dir"`
+					Branch       string                 `json:"branch"`
+					AgentTitle   string                 `json:"agent_title"`
 				} `json:"sessions"`
 			} `json:"hosts"`
 		}
@@ -228,6 +232,7 @@ func refreshFederationCmd() tea.Cmd {
 				fh.Sessions = append(fh.Sessions, FederationSession{
 					Name:         s.Name,
 					DisplayName:  s.DisplayName,
+					Space:        s.Space,
 					WindowCount:  s.WindowCount,
 					ScratchCount: s.ScratchCount,
 					RailCount:    s.RailCount,
@@ -235,6 +240,7 @@ func refreshFederationCmd() tea.Cmd {
 					Global:       s.Global,
 					AgentState:   s.AgentState,
 					Agents:       s.Agents,
+					Terminals:    s.Terminals,
 					Dir:          s.Dir,
 					Branch:       s.Branch,
 					AgentTitle:   s.AgentTitle,
@@ -312,6 +318,7 @@ func (m *OS) hostGroupNodes() []sessiontree.Node {
 				Kind:        sessiontree.KindSession,
 				ID:          hostNodeID(h.Name) + ":" + s.Name,
 				Title:       federationSessionTitle(s),
+				Space:       s.Space,
 				Branch:      s.Branch,
 				Host:        h.Name,
 				WindowCount: s.WindowCount,
@@ -475,6 +482,7 @@ func (m *OS) sidebarMachineRows(here, remote []sessiontree.Node) []sessiontree.N
 			g.rows = append(g.rows, remote[i])
 		}
 		g.rows, g.header.WindowCount = stripGlobalRowsCounted(g.rows, g.header.WindowCount, &global)
+		g.rows = sessiontree.GroupHostBySpace(g.rows, g.header.Host)
 		groups = append(groups, g)
 	}
 
@@ -853,7 +861,7 @@ func (m *OS) sidebarRemoteSessionRow(node sessiontree.Node, cw, variant int, pal
 	if m.hostIsUp(node.Host) {
 		ink = pal.Fg
 	}
-	indent := m.sidebarRowIndent()
+	indent := m.sidebarNodeIndent(node)
 	title := printableTitle(node.Title)
 	keepCount, nameRoom := railRowFitRight(lipgloss.Width(title), rightW, sidebarNameAvailIn(cw, 0, indent))
 	if !keepCount {

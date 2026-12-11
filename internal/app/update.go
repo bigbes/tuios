@@ -1431,6 +1431,12 @@ func (m *OS) handleMsg(msg tea.Msg) (model tea.Model, cmd tea.Cmd) {
 		m.refreshGotoRows()
 		return m, cmd
 
+	case chatAddressMsg:
+		if msg.address == "" {
+			m.ShowNotification(msg.reason, "warning", m.Settings.NotificationDuration)
+			return m, nil
+		}
+		return m, m.CopyToClipboard(msg.address)
 	case ClipboardSetMsg:
 		return m, tea.Batch(
 			m.paneClipboardWrite(msg),
@@ -2159,6 +2165,9 @@ func (m *OS) handleMsg(msg tea.Msg) (model tea.Model, cmd tea.Cmd) {
 			return m, nil
 		}
 		m.refreshGotoRows()
+		if msg.What == "Change space" {
+			return m, tea.Batch(m.refreshListingCmd(), refreshFederationCmd())
+		}
 		return m, m.refreshListingCmd()
 
 	case SessionOrderAppliedMsg:

@@ -106,7 +106,7 @@ func (m *OS) sidebarFilterAgents(agents []sidebarAgentEntry) ([]sidebarAgentEntr
 	attached := m.sidebarCurrentSessionID()
 	kept := make([]sidebarAgentEntry, 0, total)
 	for _, e := range agents {
-		if e.SessionID == attached {
+		if e.Host == "" && e.SessionID == attached {
 			kept = append(kept, e)
 		}
 	}
@@ -226,6 +226,13 @@ func (m *OS) sidebarAgentFoldRow(e sidebarAgentEntry, cw int, pal chromekit.Pale
 	}
 	return sidebarFit(sidebarStyle(rowBg, nil).Render(strings.Repeat(" ", indent))+
 		sidebarStyle(rowBg, fg).Render(overlay.Truncate(text, max(sidebarNameAvail(cw, 0)-(indent-sidebarNameCol()), 1))), cw, rowBg)
+}
+
+func (e sidebarAgentEntry) railAgentTarget() (sidebarRowKind, string) {
+	if e.Host != "" {
+		return sidebarRowHostAgent, e.Host + ":" + e.SessionID
+	}
+	return sidebarRowAgent, e.SessionID
 }
 
 func (m *OS) railAgentOrder() []sidebarAgentEntry {

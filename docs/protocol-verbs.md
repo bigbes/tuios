@@ -74,6 +74,7 @@ It also has more about the verbs that need it.
 - [`forget-conversation`](#forget-conversation)
 - [`get-agent-state`](#get-agent-state)
 - [`get-approval`](#get-approval)
+- [`get-chat-address`](#get-chat-address)
 - [`get-keep-awake`](#get-keep-awake)
 - [`get-note`](#get-note)
 - [`get-option`](#get-option)
@@ -2012,6 +2013,23 @@ Read a held approval or plan whole: the summary, the tool and its target, the an
 
 ```json
 {"id":1,"verb":"get-approval","params":{"request_id":"9f86d081884c7d65"}}
+```
+
+### `get-chat-address`
+
+Read the active agents-chat listener address for a pane on this machine.
+
+| Param | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `session` | string |  |  | Session owning the pane. |
+| `window` | string |  |  | Window id or name. |
+
+| Result field | Type | Description |
+|---|---|---|
+| `address` | string | Listener handle, or an empty string if no address is available. |
+
+```json
+{"id":1,"verb":"get-chat-address","params":{"session":"work","window":"0"}}
 ```
 
 ### `get-keep-awake`

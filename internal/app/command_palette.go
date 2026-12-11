@@ -767,6 +767,12 @@ func GetCommandPaletteItems() []CommandPaletteItem {
 			Category: "Session",
 		},
 		{
+			Name:     "Change session space…",
+			Also:     "group move create remove space",
+			Bind:     "change_session_space",
+			Category: "Session",
+		},
+		{
 			Name:     "Session note: what this session is for or what comes next",
 			Bind:     "set_note",
 			Category: "Session",

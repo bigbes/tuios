@@ -30,6 +30,8 @@ const (
 	sidebarRowSession sidebarRowKind = iota
 	sidebarRowWindow
 	sidebarRowAgent
+	sidebarRowHostAgent
+	sidebarRowHostTerminal
 	sidebarRowAgentFilter
 	sidebarRowAgentSort
 	sidebarRowAgentMail
@@ -347,6 +349,8 @@ func (e sidebarAgentEntry) sidebarSubRow() bool {
 }
 
 type sidebarTerminalEntry struct {
+	visitStamp  int64
+	remote      bool
 	SessionID   string
 	WindowID    string
 	Title       string
@@ -982,7 +986,10 @@ func (m *OS) sidebarPanelLinesForTree(tree sessiontree.Tree) ([]string, int) {
 	sessionRows := m.sidebarSessionRows(sessions)
 
 	shown, peeking := m.sidebarShownSession(sessions)
-	terminals := m.sidebarTerminals(sessions, shown)
+	terminals := m.fleetTerminals(sessions)
+	if peeking {
+		terminals = m.sidebarTerminals(sessions, shown)
+	}
 	agents, agentsTotal := m.sidebarFilterAgents(m.sidebarAgents(sessions))
 	m.sidebarSortAgents(agents)
 	agents = m.sidebarKinHeads(sidebarNestAgents(m.sidebarFoldAgents(agents, time.Now())))
@@ -1003,7 +1010,7 @@ func (m *OS) sidebarPanelLinesForTree(tree sessiontree.Tree) ([]string, int) {
 	plans := m.sidebarPlans()
 	peekRows := nT
 	if peeking {
-		resting := m.sidebarTerminals(sessions, m.sidebarCurrentSessionID())
+		resting := m.fleetTerminals(sessions)
 		if len(resting) > 0 {
 			nT = len(resting)
 		}
@@ -1471,8 +1478,9 @@ func (m *OS) sidebarPanelLinesForTree(tree sessiontree.Tree) ([]string, int) {
 		for i := range count[sidebarSectionTerminals] {
 			idx := start[sidebarSectionTerminals] + i
 			e := terminals[idx]
-			st := m.railRowState(idx == hoverRow[sidebarSectionTerminals], isCursor(sidebarRowWindow, e.SessionID, e.WindowID))
-			recordHit(sidebarRowWindow, e.SessionID, e.WindowID, e.WindowIndex, 1)
+			kind := e.rowKind()
+			st := m.railRowState(idx == hoverRow[sidebarSectionTerminals], isCursor(kind, e.SessionID, e.WindowID))
+			recordHit(kind, e.SessionID, e.WindowID, e.WindowIndex, 1)
 			lines = append(lines, compose(st.mark(pal, m.sidebarTerminalRow(e, cw, pal, st, peeking))))
 			m.noteRailCut()
 		}
@@ -1662,9 +1670,10 @@ func (m *OS) sidebarPanelLinesForTree(tree sessiontree.Tree) ([]string, int) {
 				}
 				continue
 			}
-			st := m.railRowState(idx == hoverRow[sidebarSectionAgents], isCursor(sidebarRowAgent, e.SessionID, e.WindowID))
+			kind, target := e.railAgentTarget()
+			st := m.railRowState(idx == hoverRow[sidebarSectionAgents], isCursor(kind, target, e.WindowID))
 			tall := rowH[sidebarSectionAgents] > 1
-			recordHit(sidebarRowAgent, e.SessionID, e.WindowID, e.WindowIndex, rowH[sidebarSectionAgents])
+			recordHit(kind, target, e.WindowID, e.WindowIndex, rowH[sidebarSectionAgents])
 			row, bodyW := m.sidebarAgentRow(e, variant, cw, pal, st, tall, e.Focused && !focusDrawn)
 			m.noteRailCut()
 			if e.State == "working" && bodyW > 0 {
@@ -1962,7 +1971,10 @@ func (m *OS) sidebarAgents(sessions []sessiontree.Node) []sidebarAgentEntry {
 	if !sidebarLayoutHas(sidebarSectionAgents, &m.Settings) {
 		return nil
 	}
-	return m.agentEntries(sessions)
+	if !m.agentsOn() {
+		return nil
+	}
+	return append(m.agentEntries(sessions), m.remoteAgentEntries()...)
 }
 
 func (m *OS) agentEntries(sessions []sessiontree.Node) []sidebarAgentEntry {
@@ -2049,9 +2061,9 @@ func (m *OS) sidebarCursorIndex(target sidebarNavRow, sessions []sessiontree.Nod
 				return sidebarSectionSessions, i, true
 			}
 		}
-	case sidebarRowWindow:
+	case sidebarRowWindow, sidebarRowHostTerminal:
 		for i, e := range terminals {
-			if e.WindowID == target.WindowID {
+			if e.rowKind() == target.Kind && e.SessionID == target.SessionID && e.WindowID == target.WindowID {
 				return sidebarSectionTerminals, i, true
 			}
 		}

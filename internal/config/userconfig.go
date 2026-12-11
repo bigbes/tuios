@@ -2025,6 +2025,7 @@ const (
 	ActionInboxZoom         = "inbox_zoom"
 	ActionAgentUnread       = "agent_unread"
 	ActionAgentSnooze       = "agent_snooze"
+	ActionCopyChatAddress   = "copy_chat_address"
 	ActionAgentReply        = "agent_reply"
 	ActionAgentReview       = "agent_review"
 	ActionAgentCancelQueued = "agent_cancel_queued"
@@ -2277,6 +2278,7 @@ func getDefaultSidebarAgentsKeybinds() map[string][]string {
 	return map[string][]string{
 		ActionAgentUnread:       {"u"},
 		ActionAgentSnooze:       {"z"},
+		ActionCopyChatAddress:   {"c"},
 		ActionAgentReply:        {"r"},
 		ActionAgentReview:       {"v"},
 		ActionAgentCancelQueued: {"x"},

@@ -27,6 +27,15 @@ import "slices"
 // and pulling either under a local heading would say it is somewhere it is
 // not.
 func GroupBySpace(nodes []Node, within func([]Node) []Node) []Node {
+	return groupBySpace(nodes, within, "")
+}
+
+// GroupHostBySpace groups sessions within one remote machine.
+func GroupHostBySpace(nodes []Node, host string) []Node {
+	return groupBySpace(nodes, nil, host)
+}
+
+func groupBySpace(nodes []Node, within func([]Node) []Node, host string) []Node {
 	if within == nil {
 		within = func(n []Node) []Node { return n }
 	}
@@ -36,7 +45,10 @@ func GroupBySpace(nodes []Node, within func([]Node) []Node) []Node {
 	members := map[string][]Node{}
 	var rest []Node
 	for _, n := range nodes {
-		space := groupSpace(n)
+		space := n.Space
+		if n.Host != host || n.Global || n.Kind != KindSession {
+			space = ""
+		}
 		if space == "" {
 			n.Space = ""
 			rest = append(rest, n)
@@ -63,11 +75,4 @@ func GroupBySpace(nodes []Node, within func([]Node) []Node) []Node {
 		}
 	}
 	return append(out, within(rest)...)
-}
-
-func groupSpace(n Node) string {
-	if n.Kind != KindSession || n.Host != "" || n.Global {
-		return ""
-	}
-	return n.Space
 }

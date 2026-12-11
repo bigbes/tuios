@@ -72,7 +72,7 @@ func (m *OS) SidebarCursorOnAgent() bool {
 		return false
 	}
 	row, ok := m.sidebarCursorRow()
-	return ok && (row.Kind == sidebarRowAgent || row.Kind == sidebarRowSubagentToggle) && row.WindowID != ""
+	return ok && (row.Kind == sidebarRowAgent || row.Kind == sidebarRowHostAgent || row.Kind == sidebarRowSubagentToggle) && row.WindowID != ""
 }
 
 // SidebarAgentAction runs one of the agent rows' actions on the row under
@@ -82,6 +82,9 @@ func (m *OS) SidebarAgentAction(action string) (cmd tea.Cmd, handled bool) {
 	row, ok := m.sidebarCursorRow()
 	if !ok {
 		return nil, false
+	}
+	if action == config.ActionCopyChatAddress && (row.Kind == sidebarRowHostAgent || row.Kind == sidebarRowAgent) {
+		return m.copyRailAddress(row.Kind, row.SessionID, row.WindowID), true
 	}
 	if action == config.ActionAgentSubagents && (row.Kind == sidebarRowAgent || row.Kind == sidebarRowSubagentToggle) {
 		return nil, m.SidebarToggleSubagents(row.SessionID, row.WindowID)
